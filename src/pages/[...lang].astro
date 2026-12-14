@@ -1,0 +1,35 @@
+---
+import Profile,{site,meta,person,categories,type Note} from '../Profile';
+import Sphere from '../Sphere';
+import preferences from '../preferences.js?raw';
+import '../style.css';
+export function getStaticPaths(){return [{params:{lang:undefined}},{params:{lang:'en'}}]}
+const en=Astro.params.lang==='en';
+const {title,description,url}=meta(en);
+const posts=import.meta.glob<{frontmatter:{lang:string;title:string;category:Note['category']};url:string}>('./notes/*.md',{eager:true});
+const notes=Object.values(posts).filter(p=>p.frontmatter.lang===(en?'en':'zh')).map(({frontmatter,url})=>{
+  if(!categories.includes(frontmatter.category)) throw Error('Invalid category: '+url);
+  return {...frontmatter,url};
+});
+---
+<!doctype html>
+<html lang={en?'en':'zh-CN'}>
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{title}</title>
+<meta name="description" content={description}/>
+<link rel="canonical" href={url}/>
+<link rel="alternate" hreflang="zh-CN" href={site}/>
+<link rel="alternate" hreflang="en" href={site+'en/'}/>
+<link rel="icon" href="/icon.svg"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content={title}/>
+<meta property="og:url" content={url}/>
+<meta property="og:description" content={description}/>
+<meta property="og:image" content={site+'cover.png'}/>
+<script type="application/ld+json" set:html={JSON.stringify(person)}></script>
+<script is:inline set:html={preferences}></script>
+</head>
+<body><Profile en={en} notes={notes}/><Sphere client:idle/></body>
+</html>
